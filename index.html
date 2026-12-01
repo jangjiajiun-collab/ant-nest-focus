@@ -86,8 +86,8 @@ body.running .timer b{color:var(--lamp);text-shadow:var(--lamp-glow)}
 .tasksign .strings i{position:absolute;top:0;bottom:0;width:1px;background:var(--bone-faint)}
 .tasksign .strings i:nth-child(1){left:22%;transform:rotate(14deg);transform-origin:top}
 .tasksign .strings i:nth-child(2){right:22%;transform:rotate(-14deg);transform-origin:top}
-.tasksign .tag{transform:rotate(-2deg);background:var(--bone);border:1px solid #B89B7E;box-shadow:0 6px 16px rgba(0,0,0,.55);padding:7px 14px 8px;min-width:120px;position:relative}
-.tasksign .tag::before{content:"Nº";position:absolute;left:6px;top:4px;font:italic 400 10px/1 var(--serif);color:var(--tag)}
+.tasksign .tag{transform:rotate(-2deg);background:var(--bone);border:1px solid #B89B7E;box-shadow:0 6px 16px rgba(0,0,0,.55);padding:7px 14px 8px 24px;min-width:120px;position:relative}
+.tasksign .tag::before{content:"Nº";position:absolute;left:6px;top:50%;transform:translateY(-50%);font:italic 400 10px/1 var(--serif);color:var(--tag)}
 #task{font:400 11px/1.35 var(--pixel);color:var(--ink-3);text-align:center;text-transform:uppercase;outline:none;white-space:pre-wrap;word-break:break-word;caret-color:var(--tag);min-height:1.3em;-webkit-user-select:text;user-select:text}
 #task:empty::before{content:attr(data-ph);color:#9A7B5F}
 #task.shake{animation:shake .3s}
@@ -149,8 +149,8 @@ details>summary::-webkit-details-marker{display:none}
 /* ---- the stamp: the one big moment when a trip comes home ---- */
 .stamp{position:fixed;left:50%;top:42%;z-index:15;pointer-events:none;text-align:center;transform:translate(-50%,-50%) rotate(-7deg);display:none}
 .stamp.on{display:block;animation:stamp 3.6s var(--ease) forwards}
-.stamp div{border:2px solid var(--tag);color:var(--tag);padding:10px 22px 12px;background:rgba(240,226,207,.06);backdrop-filter:blur(1px)}
-.stamp b{display:block;font:400 13px/1 var(--pixel);letter-spacing:.3em}
+.stamp div{border:2px solid var(--tag);outline:1px solid var(--tag);outline-offset:3px;color:var(--tag);padding:12px 26px 14px;background:rgba(7,5,4,.86);backdrop-filter:blur(3px);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.stamp b{display:block;font:400 12px/1 var(--pixel);letter-spacing:.42em;color:var(--tag);text-shadow:0 0 12px rgba(196,83,47,.6)}
 .stamp em{display:block;font:italic 400 34px/1.05 var(--serif);margin-top:6px;color:var(--bone);text-shadow:0 0 14px var(--ink)}
 @keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.9)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(.96)}18%{transform:translate(-50%,-50%) rotate(-7deg) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) rotate(-7deg)}}
 
@@ -1384,6 +1384,9 @@ function setBtn(){
   else b.textContent='RESUME';
   document.body.classList.toggle('running',F.phase==='out'&&F.running);
   $('letgo').style.display=(F.phase==='out'||F.phase==='seed')?'block':'none';
+  $('go').disabled=(F.phase==='carry'||F.phase==='abandon');
+  if(F.phase==='carry') b.textContent='CARRYING HOME';
+  if(F.phase==='abandon') b.textContent='WALKING HOME';
 }
 function dropSeed(text){
   F.task=text; F.phase='seed'; if(!taskText()) $('task').textContent=text; F.left=F.total; F.bright=1; F.running=false; F.landT=0; F.foragers=[]; F.carrier=null;
@@ -1432,7 +1435,7 @@ function completeTrip(){
   F.carrier=lead;
   setPlan(lead,[{wait:.6,anim:'chew'},{fn:x=>{x.carry='seedbig'}},{go:dest.nodeId},{fn:x=>{deliver()}},{wait:3,anim:'cheer'}]);
   fs.filter(a=>a!==lead).forEach((a,i)=>{ setPlan(a,[{wait:1+i*.45},{go:dest.nodeId},{wait:3.5,anim:'cheer'}]); });
-  log('The seed is lifted. The colony carries it home.');
+  log('The seed is lifted. The colony carries it home.'); setBtn();
 }
 function deliver(){
   const dest=deepest();
@@ -1639,7 +1642,7 @@ function log(msg){
 const pad3=n=>String(Math.min(999,n)).padStart(3,'0');
 function setLedger(id,v){ const el=$(id), t=pad3(v); if(el.textContent!==t){ const up=+el.textContent<v; el.textContent=t; if(up&&uiReady){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } }
 let uiReady=false; setTimeout(()=>uiReady=true,2600);
-function showStamp(task){ const st=$('stamp'); $('stampTask').textContent=task||'a seed'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); }
+function showStamp(task){ const st=$('stamp'); $('stampTask').textContent=task||'a seed'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); clearTimeout(st._t); st._t=setTimeout(()=>st.classList.remove('on'),3700); }
 function refreshUI(){
   setLedger('sFood',colony.food); setLedger('sWork',ants.length); setLedger('sToday',todayTrips());
   const prog=(F.phase==='out'||F.phase==='carry')?1-Math.max(0,F.left)/F.total:(F.phase==='done'?1:0);
@@ -1787,7 +1790,7 @@ function frame(nowMs){
   { const ts=toScreen(1.9,TANKH+.1,GZ); $('taskSign').style.transform=`translate(${Math.round(ts[0])}px,${Math.round(ts[1])}px) translate(-50%,0)`; }
   // seed label
   const lab=$('seedLabel');
-  if(seedMesh.visible&&F.phase!=='done'&&(document.body.classList.contains('show-ui')||!matchMedia('(orientation:landscape) and (max-height:520px)').matches)){
+  if(seedMesh.visible&&F.phase!=='done'&&!$('stamp').classList.contains('on')&&(document.body.classList.contains('show-ui')||!matchMedia('(orientation:landscape) and (max-height:520px)').matches)){
     const s=toScreen(seedPos.x,seedPos.y+.55,seedPos.z);
     lab.style.display='block'; lab.style.transform=`translate(${Math.round(s[0])}px,${Math.round(s[1])}px) translate(-50%,-100%)`;
     $('seedBar').style.width=Math.round(F.bright*100)+'%';

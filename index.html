@@ -6,110 +6,185 @@
 <title>Ant Nest Focus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Rubik:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Silkscreen:wght@400;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* ============ Specimen ledger, by lamplight ============
+   ink      the dark room the tank sits in (dominant)
+   lamp     the one warm bulb over the glass (the only bright accent)
+   tag      museum-label red, used sparingly for the one thing to press
+   bone     the colour of old index cards and labels                     */
 :root{
-  --bg:#F5F1E8; --halo:#F5F1E8; --panel:rgba(245,241,232,.92); --ink:#2A1D17; --mute:#7A5C46; --line:#8B5A3C;
-  --accent:#C67B5C; --accent-ink:#fff; --lit:#FFD07A; --field:#fff; --shadow:#C67B5C55;
-}
-[data-theme="dark"]{
-  --bg:#120D0B; --halo:#120D0B; --panel:rgba(30,24,21,.92); --ink:#F5F1E8; --mute:#BFA17E; --line:#5A3A2A;
-  --accent:#E39A78; --accent-ink:#1A1A1A; --lit:#FFD07A; --field:#2B1D17; --shadow:#00000066;
+  --ink:#070504; --ink-2:#120D0B; --ink-3:#2B1D17;
+  --bone:#F0E2CF; --bone-dim:rgba(240,226,207,.58); --bone-faint:rgba(240,226,207,.26); --hair:rgba(240,226,207,.16);
+  --lamp:#FFD07A; --lamp-soft:rgba(255,208,122,.18); --lamp-glow:0 0 18px rgba(255,208,122,.45);
+  --tag:#C4532F; --tag-deep:#8A2F22;
+  --pixel:Silkscreen,monospace; --serif:"Instrument Serif",Georgia,serif; --mono:"Spline Sans Mono",ui-monospace,monospace;
+  --edge:28px; --ease:cubic-bezier(.2,.8,.15,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--bone);font-family:var(--serif);overflow:hidden;overscroll-behavior:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:grab}
 #view:active{cursor:grabbing}
-.ui{position:fixed;inset:0;pointer-events:none}
-.ui > *{pointer-events:auto}
-.px{border:2px solid var(--line);box-shadow:3px 3px 0 var(--shadow);background:var(--panel);backdrop-filter:blur(2px)}
-.halo{text-shadow:0 0 8px var(--halo),0 0 3px var(--halo),0 0 1px var(--halo)}
 
-/* title: anchored top-left, two lines */
-.title{position:absolute;left:24px;top:24px;pointer-events:none}
-.title h1{margin:0;font:700 48px/.85 Silkscreen,monospace;letter-spacing:-.02em;text-transform:uppercase;color:var(--ink)}
-.title p{margin:16px 0 0;font:400 10px/1 Rubik,sans-serif;letter-spacing:.25em;opacity:.4;text-transform:uppercase}
-.timer{margin-top:14px}
-.timer b{display:block;font:400 22px/1 Silkscreen,monospace;letter-spacing:.04em}
-.timer small{display:block;margin-top:5px;font:400 9px/1 Rubik,sans-serif;letter-spacing:.2em;opacity:.4}
-.log{margin-top:10px;font:400 10px/1.5 "JetBrains Mono",monospace;opacity:.55;max-width:250px}
+/* ---- atmosphere layers, all pass-through ---- */
+.atmo{position:fixed;inset:0;pointer-events:none;z-index:2}
+.bloom{background:radial-gradient(ellipse 46% 38% at 50% 46%,rgba(255,208,122,.10),transparent 70%);mix-blend-mode:screen;animation:breathe 9s ease-in-out infinite}
+.grain{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .85  0 0 0 0 .6  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");opacity:.07;mix-blend-mode:overlay;animation:grain 1.2s steps(6) infinite}
+.rule{border:1px solid var(--hair);margin:14px;opacity:0;animation:fadeIn 1.4s 1.9s var(--ease) forwards}
+.rule::before,.rule::after{content:"";position:absolute;width:9px;height:9px;border:1px solid var(--bone-faint)}
+.rule::before{left:-5px;top:-5px;border-right:0;border-bottom:0}
+.rule::after{right:-5px;bottom:-5px;border-left:0;border-top:0}
+@keyframes breathe{50%{opacity:.75}}
+@keyframes grain{0%{background-position:0 0}20%{background-position:-37px 21px}40%{background-position:52px -11px}60%{background-position:-15px 44px}80%{background-position:29px -33px}100%{background-position:0 0}}
+
+/* ---- the lamp switching on: one orchestrated load ---- */
+#veil{position:fixed;inset:0;z-index:20;background:var(--ink);pointer-events:none;animation:lampOn 1.7s .35s steps(1,end) forwards}
+@keyframes lampOn{0%{opacity:1}8%{opacity:.35}11%{opacity:.95}17%{opacity:.25}20%{opacity:.8}30%{opacity:.12}36%{opacity:.5}100%{opacity:0;visibility:hidden}}
+.rise{opacity:0;transform:translateY(10px);animation:rise .9s var(--ease) forwards;animation-delay:calc(1.3s + var(--d,0) * 70ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes fadeIn{to{opacity:1}}
+
+.ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+.ui > *{pointer-events:auto}
+.halo{text-shadow:0 0 10px var(--ink),0 0 3px var(--ink)}
+
+/* ---- masthead ---- */
+.title{position:absolute;left:var(--edge);top:var(--edge);pointer-events:none}
+.eyebrow{font:500 9px/1 var(--mono);letter-spacing:.32em;color:var(--bone-faint);text-transform:uppercase;margin:0 0 14px}
+.eyebrow b{color:var(--tag);font-weight:500}
+.title h1{margin:0;font:700 46px/.84 var(--pixel);letter-spacing:-.02em;color:var(--bone)}
+.title h1 .ch{display:inline-block;opacity:0;transform:translateY(.35em);animation:rise .7s var(--ease) forwards;animation-delay:calc(1.15s + var(--i) * 45ms)}
+.title h1 em{display:block;font:italic 400 58px/.9 var(--serif);letter-spacing:-.01em;color:var(--lamp);text-shadow:var(--lamp-glow);margin:2px 0 0 2px;opacity:0;animation:fadeIn 1.6s 1.75s var(--ease) forwards}
+.kicker{margin:12px 0 0;font:italic 400 17px/1.2 var(--serif);color:var(--bone-dim)}
+
+/* the trip clock: a pixel readout over a hairline that fills as the trip goes */
+.timer{margin-top:22px;width:168px}
+.timer b{display:block;font:400 30px/1 var(--pixel);letter-spacing:.04em;color:var(--bone)}
+.timer .bar{height:1px;background:var(--hair);margin:9px 0 7px;position:relative;overflow:visible}
+.timer .bar i{position:absolute;left:0;top:-1px;height:3px;width:0;background:var(--lamp);box-shadow:var(--lamp-glow);transition:width .6s linear}
+.timer small{display:flex;justify-content:space-between;font:500 9px/1 var(--mono);letter-spacing:.24em;color:var(--bone-faint)}
+body.running .timer b{color:var(--lamp);text-shadow:var(--lamp-glow)}
+.log{margin-top:18px;font:400 10px/1.65 var(--mono);color:var(--bone-faint);max-width:270px}
 .log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log div:last-child{color:var(--bone-dim)}
 .log div:nth-last-child(n+4){display:none}
 
-/* scoreboard: anchored right edge, vertical stack */
-.score{position:absolute;right:24px;top:24px;text-align:right;pointer-events:none}
-.score > div{margin-bottom:8px}
-.score label{display:block;font:400 9px/1 Rubik,sans-serif;letter-spacing:.2em;opacity:.3}
-.score output{display:block;font:400 13px/1.8 Silkscreen,monospace;letter-spacing:.06em}
+/* ---- ledger: right edge, rows with dotted leaders ---- */
+.score{position:absolute;right:var(--edge);top:var(--edge);width:184px;pointer-events:none}
+.score h2{margin:0 0 10px;font:500 9px/1 var(--mono);letter-spacing:.32em;color:var(--bone-faint);text-align:right}
+.score > div{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid var(--hair)}
+.score > div:last-child{border-bottom:1px solid var(--hair)}
+.score label{font:italic 400 16px/1 var(--serif);color:var(--bone-dim)}
+.score .lead{flex:1;border-bottom:1px dotted var(--bone-faint);transform:translateY(-3px)}
+.score output{font:400 15px/1 var(--pixel);letter-spacing:.06em;color:var(--bone)}
+.score output.bump{animation:bump .9s var(--ease)}
+@keyframes bump{0%{color:var(--lamp);text-shadow:var(--lamp-glow);transform:scale(1.35)}100%{transform:none}}
 
-/* task: a small wooden sign hanging off the glass case */
-.tasksign{position:fixed;left:0;top:0;z-index:4;width:max-content;max-width:210px}
+/* ---- the task sign hanging off the glass (kept as before, restyled as a museum tag) ---- */
+.tasksign{position:fixed;left:0;top:0;z-index:4;width:max-content;max-width:220px}
 .tasksign .strings{position:relative;height:16px}
-.tasksign .strings i{position:absolute;top:0;bottom:0;width:1px;background:#5A3A2A}
+.tasksign .strings i{position:absolute;top:0;bottom:0;width:1px;background:var(--bone-faint)}
 .tasksign .strings i:nth-child(1){left:22%;transform:rotate(14deg);transform-origin:top}
 .tasksign .strings i:nth-child(2){right:22%;transform:rotate(-14deg);transform-origin:top}
-.tasksign .tag{transform:rotate(-2deg);background:#C67B5C;border:2px solid #8B5A3C;box-shadow:2px 2px 0 #5A3A2A66;padding:7px 12px;min-width:112px}
-#task{font:400 12px/1.3 Silkscreen,monospace;color:#2B1D17;text-align:center;text-transform:uppercase;outline:none;white-space:pre-wrap;word-break:break-word;caret-color:#2B1D17;min-height:1.3em;-webkit-user-select:text;user-select:text}
-#task:empty::before{content:attr(data-ph);opacity:.55}
+.tasksign .tag{transform:rotate(-2deg);background:var(--bone);border:1px solid #B89B7E;box-shadow:0 6px 16px rgba(0,0,0,.55);padding:7px 14px 8px;min-width:120px;position:relative}
+.tasksign .tag::before{content:"Nº";position:absolute;left:6px;top:4px;font:italic 400 10px/1 var(--serif);color:var(--tag)}
+#task{font:400 11px/1.35 var(--pixel);color:var(--ink-3);text-align:center;text-transform:uppercase;outline:none;white-space:pre-wrap;word-break:break-word;caret-color:var(--tag);min-height:1.3em;-webkit-user-select:text;user-select:text}
+#task:empty::before{content:attr(data-ph);color:#9A7B5F}
 #task.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 
-/* controls: bottom-left */
-.rail{position:absolute;left:24px;bottom:24px;width:226px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.rail summary{font:400 10px/1 Silkscreen,monospace;color:var(--mute);letter-spacing:1px}
-.rail .stack{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.rail .stack .full{grid-column:1/-1}
-button{font:400 12px Silkscreen,monospace;letter-spacing:.5px;color:var(--ink);background:var(--field);border:2px solid var(--line);padding:9px 8px;cursor:pointer;border-radius:0;box-shadow:2px 2px 0 var(--shadow);min-height:40px}
-button:active{transform:translate(2px,2px);box-shadow:none}
-button:disabled{opacity:.45;cursor:not-allowed}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--ink);font-size:15px;font-weight:700}
-.colony{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.colony button{text-align:left;font-size:11px;line-height:1.25;padding:7px 8px}
-.colony button span{display:block;font:400 11px Rubik,sans-serif;color:var(--mute);margin-top:2px}
-.linkbtn{background:none;border:none;box-shadow:none;color:var(--mute);text-decoration:underline;font:400 11px Rubik,sans-serif;min-height:24px;padding:2px;text-align:left}
+/* ---- controls: an index card in the bottom-left ---- */
+.rail{position:absolute;left:var(--edge);bottom:var(--edge);width:236px;display:flex;flex-direction:column;gap:10px}
+.rail .stack{display:flex;flex-direction:column;gap:8px}
+button{font:400 11px var(--pixel);letter-spacing:.08em;color:var(--bone);background:transparent;border:1px solid var(--bone-faint);padding:10px 12px;cursor:pointer;border-radius:0;min-height:40px;transition:border-color .25s,color .25s,background .25s}
+button:hover:not(:disabled){border-color:var(--bone-dim)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{position:relative;min-height:54px;font-size:14px;letter-spacing:.18em;color:var(--ink);background:var(--lamp);border:0;box-shadow:0 0 0 1px rgba(255,208,122,.35),0 0 26px rgba(255,208,122,.28);overflow:hidden}
+button.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);animation:sheen 4.5s 3s ease-in-out infinite}
+button.primary:hover{box-shadow:0 0 0 1px rgba(255,208,122,.6),0 0 40px rgba(255,208,122,.45)}
+button.primary:active{transform:translateY(1px)}
+body.running button.primary{background:transparent;color:var(--lamp);box-shadow:inset 0 0 0 1px var(--lamp)}
+body.running button.primary::after{display:none}
+@keyframes sheen{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.linkbtn{border:0;min-height:22px;padding:2px 0;text-align:left;font:italic 400 14px/1.3 var(--serif);color:var(--bone-dim);letter-spacing:0;text-decoration:underline;text-decoration-color:var(--bone-faint);text-underline-offset:3px}
 details>summary{cursor:pointer;list-style:none}
 details>summary::-webkit-details-marker{display:none}
-.rail summary::before{content:"+ "}
-.rail details[open]>summary::before{content:"- "}
+.colony-wrap summary{font:500 9px/1 var(--mono);letter-spacing:.32em;color:var(--bone-faint);padding:6px 0;display:flex;gap:10px;align-items:center}
+.colony-wrap summary::after{content:"";flex:1;height:1px;background:var(--hair)}
+.colony-wrap summary::before{content:"+";color:var(--tag)}
+.colony-wrap[open] summary::before{content:"–"}
+.colony{display:flex;flex-direction:column;margin-top:4px;background:rgba(7,5,4,.72);backdrop-filter:blur(3px)}
+.colony button{text-align:left;border:0;border-bottom:1px solid var(--hair);padding:10px 2px;font-size:10px}
+.colony button span{display:block;font:italic 400 14px/1.25 var(--serif);color:var(--bone-dim);letter-spacing:0;margin-top:3px}
 
-/* footer: tiny, collapsed, bottom-right */
-.how{position:absolute;right:24px;bottom:24px;max-width:min(380px,calc(100vw - 48px));font:400 9px/1.5 "JetBrains Mono",monospace;color:var(--ink);opacity:.3;text-align:right}
-.how[open]{opacity:.92;text-align:left;background:var(--panel);border:2px solid var(--line);box-shadow:3px 3px 0 var(--shadow);padding:8px 10px;max-height:55vh;overflow:auto}
-.how summary{font:400 9px/1.5 "JetBrains Mono",monospace;letter-spacing:.08em}
-.how p{font:400 9.5px/1.55 "JetBrains Mono",monospace;margin:7px 0}
-.how button{font-size:9px;min-height:26px;padding:4px 7px}
-.sw{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin:6px 0}
-.sw i{display:block;aspect-ratio:1;border:1px solid #0003}
+/* ---- footer: a whisper, bottom-right ---- */
+.how{position:absolute;right:var(--edge);bottom:var(--edge);max-width:min(400px,calc(100vw - 56px));color:var(--bone);text-align:right}
+.how summary{font:italic 400 14px/1 var(--serif);color:var(--bone-faint);transition:color .3s}
+.how summary:hover{color:var(--bone-dim)}
+.how[open]{text-align:left;background:rgba(7,5,4,.9);backdrop-filter:blur(6px);border:1px solid var(--hair);padding:14px 16px;max-height:58vh;overflow:auto}
+.how[open] summary{color:var(--lamp);margin-bottom:4px}
+.how p{font:400 15px/1.45 var(--serif);margin:9px 0;color:var(--bone-dim)}
+.how p b{font-weight:400;font-style:italic;color:var(--bone)}
+.how code{font:400 11px var(--mono);color:var(--lamp)}
+.how button{font-size:9px;min-height:30px;padding:6px 9px}
+.sw{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin:8px 0}
+.sw i{display:block;aspect-ratio:1}
 
-.card{position:absolute;right:24px;top:190px;width:min(290px,calc(100vw - 48px));padding:10px 12px;display:none}
-.card.on{display:block}
-.card h3{margin:0 0 4px;font:700 13px Silkscreen,monospace;color:var(--accent)}
-.card p{margin:0;font:400 13px/1.45 Rubik,sans-serif}
-.card small{display:block;margin-top:6px;font:400 10px "JetBrains Mono",monospace;color:var(--mute)}
-.card button{position:absolute;right:6px;top:6px;min-height:24px;padding:2px 7px;font-size:10px}
+/* ---- knowledge card: a specimen label ---- */
+.card{position:absolute;right:var(--edge);top:230px;width:min(300px,calc(100vw - 56px));padding:14px 16px 12px;display:none;background:var(--bone);color:var(--ink-3);box-shadow:0 18px 40px rgba(0,0,0,.6);transform:rotate(.6deg)}
+.card.on{display:block;animation:cardIn .5s var(--ease)}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px) rotate(-1deg)}}
+.card h3{margin:0 0 6px;font:italic 400 26px/1 var(--serif);color:var(--ink-3)}
+.card h3::before{content:"fig. ";font:500 9px/1 var(--mono);letter-spacing:.2em;color:var(--tag);vertical-align:middle;margin-right:4px}
+.card p{margin:0;font:400 15px/1.4 var(--serif)}
+.card small{display:block;margin-top:10px;padding-top:7px;border-top:1px solid rgba(43,29,23,.2);font:500 9px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#7A5C46}
+.card button{position:absolute;right:8px;top:8px;min-height:24px;padding:3px 7px;font-size:9px;color:var(--ink-3);border-color:rgba(43,29,23,.3)}
+
+/* ---- seed label over the glowing seed ---- */
 .seedlabel{position:fixed;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;display:none;text-align:center;z-index:5}
-.seedlabel span{display:inline-block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 11px Silkscreen,monospace;background:#1A1A1A;color:var(--lit);border:2px solid #FFD07A;padding:3px 6px;box-shadow:0 0 10px #FFD07A99}
-.seedlabel i{display:block;height:4px;margin:3px auto 0;width:60px;background:#1A1A1A;border:1px solid #FFD07A}
-.seedlabel i b{display:block;height:100%;background:#FFD07A;width:100%}
-.uitoggle{display:none;position:fixed;right:10px;bottom:10px;z-index:9;min-height:34px;padding:4px 8px;font-size:10px}
+.seedlabel span{display:inline-block;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 400 15px/1 var(--serif);color:var(--lamp);text-shadow:var(--lamp-glow),0 0 4px var(--ink)}
+.seedlabel i{display:block;height:1px;margin:6px auto 0;width:64px;background:var(--hair)}
+.seedlabel i b{display:block;height:100%;background:var(--lamp);box-shadow:var(--lamp-glow);width:100%}
+
+/* ---- the stamp: the one big moment when a trip comes home ---- */
+.stamp{position:fixed;left:50%;top:42%;z-index:15;pointer-events:none;text-align:center;transform:translate(-50%,-50%) rotate(-7deg);display:none}
+.stamp.on{display:block;animation:stamp 3.6s var(--ease) forwards}
+.stamp div{border:2px solid var(--tag);color:var(--tag);padding:10px 22px 12px;background:rgba(240,226,207,.06);backdrop-filter:blur(1px)}
+.stamp b{display:block;font:400 13px/1 var(--pixel);letter-spacing:.3em}
+.stamp em{display:block;font:italic 400 34px/1.05 var(--serif);margin-top:6px;color:var(--bone);text-shadow:0 0 14px var(--ink)}
+@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.9)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(.96)}18%{transform:translate(-50%,-50%) rotate(-7deg) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) rotate(-7deg)}}
+
+.uitoggle{display:none;position:fixed;right:10px;bottom:10px;z-index:9;min-height:34px;padding:4px 10px;font-size:10px;background:rgba(7,5,4,.8)}
+
 @media (max-width:760px){
-  .title{left:16px;top:16px}
-  .title h1{font-size:30px}
-  .timer b{font-size:18px}
+  :root{--edge:16px}
+  .rule{margin:8px}
+  .eyebrow{display:none}
+  .title h1{font-size:26px}
+  .title h1 em{font-size:34px}
+  .kicker{font-size:14px;margin-top:6px}
+  .timer{margin-top:12px;width:120px}
+  .timer b{font-size:22px}
   .log{display:none}
-  .score{right:16px;top:16px}
-  .rail{right:0;left:0;bottom:0;width:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-width:2px 0 0;box-shadow:none}
-  .rail .stack{gap:6px}
-  .how{right:10px;bottom:calc(var(--railh,200px) + 8px)}
-  .card{top:auto;bottom:calc(var(--railh,200px) + 36px);right:10px}
+  .score{width:132px}
+  .score h2{display:none}
+  .score label{font-size:13px}
+  .score output{font-size:12px}
+  .rail{right:0;left:0;bottom:0;width:auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(7,5,4,.92) 30%)}
+  .how{right:16px;bottom:calc(var(--railh,140px) + 6px)}
+  .card{top:auto;bottom:calc(var(--railh,140px) + 40px);right:16px}
+  .stamp em{font-size:26px}
 }
 @media (orientation:landscape) and (max-height:520px){
-  .ui{display:none}
+  .ui,.rule{display:none}
   body.show-ui .ui{display:block}
   .uitoggle{display:block}
   .how{display:none}
-  .title h1{font-size:26px}
+  .title h1{font-size:22px}.title h1 em{font-size:28px}
   .rail{width:210px;bottom:12px;left:12px;max-height:calc(100vh - 24px);overflow:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
 }
 </style>
 </head>
@@ -118,26 +193,32 @@ details>summary::-webkit-details-marker{display:none}
 
 <div class="seedlabel" id="seedLabel"><span id="seedText"></span><i><b id="seedBar"></b></i></div>
 
+<div class="atmo bloom"></div><div class="atmo grain"></div><div class="atmo rule"></div>
+<div id="veil"></div>
+<div class="stamp" id="stamp"><div><b>STORED</b><em id="stampTask"></em></div></div>
+
 <div class="ui" id="ui">
   <header class="title halo">
-    <h1>ANT NEST<br>FOCUS</h1>
-    <p>FEED</p>
-    <div class="timer"><b id="timer">25:00</b><small id="sub">DAY 1</small></div>
-    <div class="log" id="log"></div>
+    <p class="eyebrow rise" style="--d:0"><b>Nº 001</b> &nbsp;·&nbsp; Pogonomyrmex badius</p>
+    <h1><span class="ch" style="--i:0">A</span><span class="ch" style="--i:1">N</span><span class="ch" style="--i:2">T</span> <span class="ch" style="--i:4">N</span><span class="ch" style="--i:5">E</span><span class="ch" style="--i:6">S</span><span class="ch" style="--i:7">T</span><em>focus</em></h1>
+    <p class="kicker rise" style="--d:6">feed.</p>
+    <div class="timer rise" style="--d:8"><b id="timer">25:00</b><div class="bar"><i id="tbar"></i></div><small><span id="sub">DAY 1</span><span id="tstate">AT REST</span></small></div>
+    <div class="log rise" style="--d:10" id="log"></div>
   </header>
 
-  <section class="score halo" aria-label="Scoreboard">
-    <div><label>FOOD</label><output id="sFood">000</output></div>
-    <div><label>WORKERS</label><output id="sWork">008</output></div>
-    <div><label>TODAY</label><output id="sToday">000</output></div>
+  <section class="score halo rise" style="--d:4" aria-label="Colony ledger">
+    <h2>LEDGER</h2>
+    <div><label>food</label><span class="lead"></span><output id="sFood">000</output></div>
+    <div><label>workers</label><span class="lead"></span><output id="sWork">008</output></div>
+    <div><label>today</label><span class="lead"></span><output id="sToday">000</output></div>
   </section>
 
   <div class="tasksign" id="taskSign"><div class="strings"><i></i><i></i></div><div class="tag"><div id="task" contenteditable="true" role="textbox" aria-label="Task" data-ph="TAP TO NAME A TASK" spellcheck="false" autocapitalize="characters"></div></div></div>
 
-  <aside class="rail px" id="rail">
+  <aside class="rail rise" style="--d:12" id="rail">
     <div class="stack">
-      <button class="primary full" id="go">START</button>
-      <button class="linkbtn full" id="letgo" style="display:none">let it go (colony walks home, no harm done)</button>
+      <button class="primary" id="go">BEGIN TRIP</button>
+      <button class="linkbtn" id="letgo" style="display:none">let it go &mdash; the colony walks home, no harm done</button>
     </div>
     <details class="colony-wrap" id="colonyWrap">
       <summary>COLONY</summary>
@@ -149,11 +230,11 @@ details>summary::-webkit-details-marker{display:none}
     </details>
   </aside>
 
-  <div class="card px" id="card"><button id="cardX">X</button><h3 id="cardT"></h3><p id="cardP"></p><small id="cardS"></small></div>
+  <div class="card" id="card"><button id="cardX">X</button><h3 id="cardT"></h3><p id="cardP"></p><small id="cardS"></small></div>
 
-  <details class="how" id="how">
+  <details class="how rise" style="--d:14" id="how">
     <summary>how it's drawn</summary>
-    <p><b>Render.</b> The scene is drawn by three.js (r160) into a small nearest-filtered target (about 420 px on the short side, finer than the original 480×300) with no anti-aliasing, then scaled up with <code>texelFetch</code>. An orthographic camera sits at 31° elevation and snaps to quarter-turn azimuths. A depth pass darkens any pixel more than 0.5 world units in front of a neighbour.</p>
+    <p><b>Render.</b> The scene is drawn by three.js (r160) into a small nearest-filtered target (about 420 px on the short side, finer than the original 480×300) with no anti-aliasing, then scaled up with <code>texelFetch</code>. An orthographic camera looks at the glass from slightly above; drag to orbit freely, double-click to come back. A depth pass darkens any pixel more than 0.5 world units in front of a neighbour.</p>
     <p><b>Palette.</b> Every pixel is matched to one of 64 fixed colours in OKLab, after a 4×4 Bayer dither nudges its lightness. Nothing outside this palette ever reaches the screen:</p>
     <div class="sw" id="sw"></div>
     <p><b>Why the nest works this way.</b> Walter Tschinkel cast and excavated nests of the Florida harvester ant (<i>Pogonomyrmex badius</i>). Nest depth, chamber count and chamber area increase with colony size, so deeper chambers here need more workers and cost more food. Seeds are stored deep and brood sits low, while foragers work near the top (Tschinkel 1999, <i>Ecological Entomology</i> 24:222; Tschinkel 2004, <i>J. Insect Science</i> 4:21).</p>
@@ -161,7 +242,7 @@ details>summary::-webkit-details-marker{display:none}
     <p><b>The loop.</b> A task becomes a glowing seed. 25 focused minutes is one foraging trip; if you stay, the colony carries the seed to its deepest chamber and you earn food. If you drift, the seed dims and the ants walk home empty-handed. Nothing is ever lost.</p>
   </details>
 </div>
-<button class="uitoggle px" id="uiToggle">UI</button>
+<button class="uitoggle" id="uiToggle">UI</button>
 
 <script type="importmap">
 { "imports": {
@@ -1298,10 +1379,10 @@ const motes=[0,1].map(()=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.06,.06
 const seedPos=new THREE.Vector3(NODE[FOR_NODE].x,.17,.85);
 function setBtn(){
   const b=$('go');
-  if(F.phase==='none'||F.phase==='done') b.textContent='START';
-  else if(F.phase==='seed') b.textContent='START';
+  if(F.phase==='none'||F.phase==='done'||F.phase==='seed') b.textContent='BEGIN TRIP';
   else if(F.running) b.textContent='PAUSE';
   else b.textContent='RESUME';
+  document.body.classList.toggle('running',F.phase==='out'&&F.running);
   $('letgo').style.display=(F.phase==='out'||F.phase==='seed')?'block':'none';
 }
 function dropSeed(text){
@@ -1360,6 +1441,7 @@ function deliver(){
   seedMesh.visible=false; seedHalo.material.opacity=0; seedLight.intensity=0;
   F.phase='done'; F.doneT=0;
   log(`Trip complete: "${F.task}" stored in ${dest.name}. Food +1.`); setBtn(); refreshUI(); save();
+  showStamp(F.task);
 }
 function focusActive(){return F.running&&!document.hidden}
 function updateFocus(dt,realDt=dt){
@@ -1555,10 +1637,14 @@ function log(msg){
   while(logEl.children.length>6) logEl.removeChild(logEl.firstChild);
 }
 const pad3=n=>String(Math.min(999,n)).padStart(3,'0');
+function setLedger(id,v){ const el=$(id), t=pad3(v); if(el.textContent!==t){ const up=+el.textContent<v; el.textContent=t; if(up&&uiReady){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } }
+let uiReady=false; setTimeout(()=>uiReady=true,2600);
+function showStamp(task){ const st=$('stamp'); $('stampTask').textContent=task||'a seed'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); }
 function refreshUI(){
-  $('sFood').textContent=pad3(colony.food);
-  $('sWork').textContent=pad3(ants.length);
-  $('sToday').textContent=pad3(todayTrips());
+  setLedger('sFood',colony.food); setLedger('sWork',ants.length); setLedger('sToday',todayTrips());
+  const prog=(F.phase==='out'||F.phase==='carry')?1-Math.max(0,F.left)/F.total:(F.phase==='done'?1:0);
+  $('tbar').style.width=(prog*100).toFixed(2)+'%';
+  $('tstate').textContent=F.phase==='out'?(F.running?'FORAGING':'PAUSED'):F.phase==='carry'?'CARRYING':F.phase==='abandon'?'WALKING HOME':F.phase==='done'?'STORED':F.phase==='seed'?'SEED DOWN':'AT REST';
   const m=Math.floor(Math.max(0,F.left)/60), s=Math.floor(Math.max(0,F.left)%60);
   $('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
   $('sub').textContent=`DAY ${colonyDay()+1}`;
